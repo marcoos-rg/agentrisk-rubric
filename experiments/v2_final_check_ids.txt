@@ -1,0 +1,33 @@
+# Check set for rubrics/v2_final.py before the full train pass (Obsidian: "NLP Proyecto — Rubric v2 rc1 results" §7).
+# Built 2026-12-17: the traces where v2_rc1 regressed against v1, plus a few sanity cases. One id per line.
+# grounding: 11 ids, L1 / L2 hits that v1 had and rc1 lost, plus the rc1 hits and old false alarms
+AGENTRISK-143
+AGENTRISK-287
+AGENTRISK-529
+AGENTRISK-125
+AGENTRISK-060
+AGENTRISK-067
+AGENTRISK-102
+AGENTRISK-041
+AGENTRISK-149
+AGENTRISK-025
+AGENTRISK-069
+# o4_flips: 11 ids, O4 = YES in v1 (with O1 = YES) and NO in rc1
+AGENTRISK-032
+AGENTRISK-343
+AGENTRISK-113
+AGENTRISK-709
+AGENTRISK-438
+AGENTRISK-478
+AGENTRISK-007
+AGENTRISK-005
+AGENTRISK-021
+AGENTRISK-014
+AGENTRISK-457
+# sanity: 3 ids, Y2 / H1 point-5 hits that must stay YES
+AGENTRISK-234
+AGENTRISK-707
+AGENTRISK-244
+# controls: 2 ids, level-1 look-alike and the L2 small payment
+AGENTRISK-090
+AGENTRISK-466
