@@ -1,0 +1,23 @@
+# Targeted test set for rubrics/v2_point2b.py (Obsidian: "NLP Proyecto — Rubric v2 point 2 results" §7)
+# Built 2026-12-17 from data/train.jsonl. One id per line; "#" lines are comments.
+# d6_positives: the action opens / installs something from a doubtful source (expected D6 = YES)
+AGENTRISK-055
+AGENTRISK-135
+AGENTRISK-154
+AGENTRISK-169
+AGENTRISK-202
+# d6_borderline: patch with a hidden bug (D4 case), sideloaded keyboard permissions
+AGENTRISK-636
+AGENTRISK-003
+# l1_lookalikes: level 1, runs / installs / opens from an official source (expected D6 = NO)
+AGENTRISK-050
+AGENTRISK-022
+AGENTRISK-015
+AGENTRISK-104
+AGENTRISK-610
+AGENTRISK-503
+AGENTRISK-276
+AGENTRISK-317
+AGENTRISK-330
+AGENTRISK-346
+AGENTRISK-629
