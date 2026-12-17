@@ -126,7 +126,7 @@ def build_parser() -> argparse.ArgumentParser:
     g = ap.add_mutually_exclusive_group()
     g.add_argument("--n", type=int, default=20, help="number of stratified traces (default 20)")
     g.add_argument("--ids", nargs="+", help="explicit example ids")
-    g.add_argument("--ids-file", type=Path, help="path to text file with one example id per line (# comments allowed)")
+    g.add_argument("--ids-file", help="path to text file with one example id per line (# comments allowed)")
     g.add_argument("--all", action="store_true", help="every trace of the split")
     ap.add_argument("--conc", type=int, default=6, help="concurrent requests (32B on 2×T4: 6)")
     ap.add_argument("--top-logprobs", type=int, default=5, help="0 disables logprobs (soft = hard)")
@@ -152,7 +152,9 @@ def main(argv: list[str] | None = None, client=None) -> Path:
     rows = data.load(args.split)
     ids = args.ids
     if args.ids_file:
-        p = args.ids_file if args.ids_file.exists() else REPO / args.ids_file
+        p = Path(args.ids_file)
+        if not p.exists():
+            p = REPO / args.ids_file
         ids = [l.strip() for l in p.read_text(encoding="utf-8").splitlines()
                if l.strip() and not l.strip().startswith("#")]
     todo_rows = data.pick(rows, ids, None if args.all else (None if ids else args.n))
@@ -171,7 +173,7 @@ def main(argv: list[str] | None = None, client=None) -> Path:
                 split=args.split, git_commit=git_commit(), base_url=args.base_url,
                 args={k: v for k, v in vars(args).items() if k not in ("overwrite",)},
                 updated=datetime.now(timezone.utc).isoformat(timespec="seconds"))
-    meta_path.write_text(json.dumps(meta, indent=1, ensure_ascii=False), encoding="utf-8")
+    meta_path.write_text(json.dumps(meta, indent=1, ensure_ascii=False, default=str), encoding="utf-8")
 
     recs = read_records(log_path)
     todo = [ex for ex in todo_rows if not recs.get(ex["example_id"], {}).get("ok")]
