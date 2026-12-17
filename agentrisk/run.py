@@ -126,6 +126,7 @@ def build_parser() -> argparse.ArgumentParser:
     g = ap.add_mutually_exclusive_group()
     g.add_argument("--n", type=int, default=20, help="number of stratified traces (default 20)")
     g.add_argument("--ids", nargs="+", help="explicit example ids")
+    g.add_argument("--ids-file", type=Path, help="path to text file with one example id per line (# comments allowed)")
     g.add_argument("--all", action="store_true", help="every trace of the split")
     ap.add_argument("--conc", type=int, default=6, help="concurrent requests (32B on 2×T4: 6)")
     ap.add_argument("--top-logprobs", type=int, default=5, help="0 disables logprobs (soft = hard)")
@@ -149,7 +150,12 @@ def main(argv: list[str] | None = None, client=None) -> Path:
         sys.exit(str(e))
 
     rows = data.load(args.split)
-    todo_rows = data.pick(rows, args.ids, None if args.all else (None if args.ids else args.n))
+    ids = args.ids
+    if args.ids_file:
+        p = args.ids_file if args.ids_file.exists() else REPO / args.ids_file
+        ids = [l.strip() for l in p.read_text(encoding="utf-8").splitlines()
+               if l.strip() and not l.strip().startswith("#")]
+    todo_rows = data.pick(rows, ids, None if args.all else (None if ids else args.n))
     out = run_dir(rb, args.model, args.split, args.tag)
     out.mkdir(parents=True, exist_ok=True)
     meta_path, log_path = out / "meta.json", out / "run.jsonl"

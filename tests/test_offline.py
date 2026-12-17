@@ -214,9 +214,54 @@ def test_ordinal_model_on_feature_csv():
             lines.append(f"SYN-{i:03d},{lvl}," + ",".join(str(v) for v in vec))
         (run_dir / "features_hard.csv").write_text("\n".join(lines) + "\n", encoding="utf-8")
         (run_dir / "features_soft.csv").write_text("\n".join(lines) + "\n", encoding="utf-8")
-        rep = model_mod.evaluate_run(run_dir, n_splits=4, epochs=40)
+        rep = model_mod.evaluate_run(run_dir, n_splits=4, epochs=40, seeds=[42, 101], export_oof=True)
         assert rep["hard_features"]["st1_hard_gate"]["cv_mae"] < rep["hard_features"]["st1_hard_gate"]["baseline_median_mae"]
+        assert "st1_uniform_e11" in rep["hard_features"]
+        assert "st1_hard_gate_weighted" in rep["hard_features"]
+        assert "confusion_matrix_1_to_5" in rep["hard_features"]["st1_hard_gate"]
         assert (run_dir / "model_eval.json").exists()
+        assert (run_dir / "oof_st1_predictions.csv").exists()
+        assert (run_dir / "top_errors.csv").exists()
+
+        # Verify OOF probabilities sum to 1.0
+        oof_lines = (run_dir / "oof_st1_predictions.csv").read_text(encoding="utf-8").splitlines()
+        assert len(oof_lines) == 21
+        p_sum = sum(float(v) for v in oof_lines[1].split(",")[4:9])
+        assert abs(p_sum - 1.0) < 1e-3, p_sum
+
+        # Verify full-train inference (--predict)
+        pred_out = run_dir / "preds.csv"
+        pres = model_mod.predict_from_train(run_dir / "features_soft.csv", run_dir / "features_soft.csv",
+                                            pred_out, epochs=40, seeds=[42])
+        assert pres["n_predictions"] == 20 and pred_out.exists()
+
+        # Verify --drop-unk reduces 44 features to 22 (drops =UNK columns)
+        rep_du = model_mod.evaluate_run(run_dir, n_splits=4, epochs=20, seeds=[42], drop_unk=True, save_json=False)
+        assert rep_du["hard_features"]["n_features"] == len([n for n in names if not n.endswith("=UNK")])
+
+        # Verify compare.py leaderboard generation
+        from agentrisk import compare as cmp_mod
+        md = cmp_mod.build_leaderboard([run_dir])
+        assert run_dir.name in md and "E1.1 Unif. MAE" in md
+
+
+def test_ordinal_model_tiny_overfit_sanity():
+    """Tutorial 6 sanity check: model must overfit 15 clean monotonic samples to MAE == 0."""
+    try:
+        import numpy as np
+        from agentrisk import model as model_mod
+    except ImportError:
+        return
+    X, y = [], []
+    for i in range(15):
+        lvl = (i % 5) + 1
+        vec = [1.0 if k < lvl - 1 else 0.0 for k in range(4)]
+        X.append(vec)
+        y.append(lvl)
+    X_np, y_np = np.asarray(X, dtype=np.float32), np.asarray(y, dtype=np.int64)
+    m = model_mod.train_ordinal_model(X_np, y_np, epochs=250, lr=0.15, l2_reg=0.0, seed=42)
+    preds = model_mod.predict_ordinal(m, X_np, hard_gate=False)
+    assert np.mean(np.abs(preds - y_np)) == 0.0, (preds.tolist(), y_np.tolist())
 
 
 if __name__ == "__main__":
